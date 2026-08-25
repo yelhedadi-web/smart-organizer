@@ -1,0 +1,46 @@
+# Environnement virtuel Python
+venv/
+env/
+ENV/
+.venv/
+
+# Bytecode Python & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Données locales & Bases SQLite
+*.db
+*.sqlite3
+.smart_organizer_history.db
+
+# Fichiers d'environnement & Clés secrètes
+.env
+.env.local
+
+# IDE & Editeurs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smart-organizer"
+version = "1.0.0"
+description = "Assistant intelligent d'organisation et d'automatisation de fichiers avec IA et sécurité zéro-perte."
+authors = [{ name = "Yacine" }]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "typer[all]>=0.12.0",
+    "rich>=13.7.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.28.0",
+    "pypdf>=4.0.0",
+    "python-docx>=1.1.0",
+    "pillow>=10.2.0",
+    "watchdog>=4.0.0",
+    "aiofiles>=23.2.1",
+    "jinja2>=3.1.3",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.6.0"
+]
+
+[project.scripts]
+smart-organizer = "smart_organizer.cli:main"

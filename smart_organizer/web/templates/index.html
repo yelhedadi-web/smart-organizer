@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartOrganizer - Assistant d'Organisation IA</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#eef2ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+
+    <!-- Navbar -->
+    <header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">SmartOrganizer</h1>
+                    <p class="text-xs text-indigo-400 font-medium">Assistant Local & IA</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <button onclick="switchTab('organize')" id="tab-btn-organize" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition bg-indigo-600 text-white shadow-sm flex items-center space-x-2">
+                    <i data-lucide="folder-cog" class="w-4 h-4"></i>
+                    <span>Organisation</span>
+                </button>
+                <button onclick="switchTab('duplicates')" id="tab-btn-duplicates" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white hover:bg-slate-800 flex items-center space-x-2">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>Doublons</span>
+                </button>
+                <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white hover:bg-slate-800 flex items-center space-x-2">
+                    <i data-lucide="history" class="w-4 h-4"></i>
+                    <span>Historique & Undo</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- Folder Selector Bar -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
+            <label class="block text-sm font-semibold text-slate-300">Dossier cible à analyser et organiser :</label>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i data-lucide="folder" class="w-5 h-5 text-slate-500 absolute left-3.5 top-3"></i>
+                    <input type="text" id="target-folder" value="~/Téléchargements" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-11 pr-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500 text-white">
+                </div>
+                <button onclick="scanCurrentFolder()" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition font-medium rounded-xl text-sm text-white shadow-lg shadow-indigo-600/20 flex items-center justify-center space-x-2">
+                    <i data-lucide="scan" class="w-4 h-4"></i>
+                    <span>Analyser le dossier</span>
+                </button>
+            </div>
+            <!-- Quick Shortcuts -->
+            <div class="flex items-center gap-2 pt-1 text-xs text-slate-400">
+                <span>Raccourcis rapides :</span>
+                <button onclick="setFolder('~/Téléchargements')" class="hover:text-indigo-400 bg-slate-800/80 px-2.5 py-1 rounded-md transition">📥 Téléchargements</button>
+                <button onclick="setFolder('~/Bureau')" class="hover:text-indigo-400 bg-slate-800/80 px-2.5 py-1 rounded-md transition">🖥️ Bureau</button>
+                <button onclick="setFolder('~/Documents')" class="hover:text-indigo-400 bg-slate-800/80 px-2.5 py-1 rounded-md transition">📄 Documents</button>
+            </div>
+        </section>
+
+        <!-- Stats Overview Cards -->
+        <section id="stats-section" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <div class="flex items-center justify-between text-slate-400 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Fichiers Détectés</span>
+                    <i data-lucide="files" class="w-5 h-5 text-indigo-400"></i>
+                </div>
+                <div id="stat-total-files" class="text-2xl font-bold text-white">--</div>
+            </div>
+
+            <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <div class="flex items-center justify-between text-slate-400 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Taille Totale</span>
+                    <i data-lucide="hard-drive" class="w-5 h-5 text-emerald-400"></i>
+                </div>
+                <div id="stat-total-size" class="text-2xl font-bold text-white">--</div>
+            </div>
+
+            <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <div class="flex items-center justify-between text-slate-400 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Doublons Gaspillés</span>
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400"></i>
+                </div>
+                <div id="stat-wasted-size" class="text-2xl font-bold text-amber-400">--</div>
+            </div>
+
+            <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <div class="flex items-center justify-between text-slate-400 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Sécurité Zéro-Perte</span>
+                    <i data-lucide="shield-check" class="w-5 h-5 text-blue-400"></i>
+                </div>
+                <div class="text-sm font-semibold text-emerald-400 flex items-center space-x-1.5 mt-1">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Undo SQLite Actif</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: Organisation -->
+        <section id="tab-organize" class="space-y-6">
+            <!-- Categories Grid -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-base flex items-center space-x-2">
+                        <i data-lucide="pie-chart" class="w-5 h-5 text-indigo-400"></i>
+                        <span>Répartition des fichiers</span>
+                    </h3>
+                    <button onclick="previewOrganization()" class="px-5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 font-semibold rounded-xl text-sm text-white shadow-lg shadow-emerald-600/20 flex items-center space-x-2">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i>
+                        <span>Prévisualiser le Tri Intelligent</span>
+                    </button>
+                </div>
+                <div id="categories-container" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-center">
+                    <div class="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80 text-slate-500 text-xs">En attente de scan...</div>
+                </div>
+            </div>
+
+            <!-- Preview Modal / Area -->
+            <div id="preview-panel" class="hidden bg-slate-900 border border-indigo-500/40 rounded-2xl p-6 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <div>
+                        <h4 class="font-bold text-lg text-white flex items-center space-x-2">
+                            <i data-lucide="eye" class="w-5 h-5 text-indigo-400"></i>
+                            <span>Plan d'organisation prêt (<span id="plan-count">0</span> actions)</span>
+                        </h4>
+                        <p class="text-xs text-slate-400">Mode sécurisé : vérifiez les renommages avant d'appliquer.</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="hidePreview()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs rounded-xl">Fermer</button>
+                        <button onclick="applyOrganization()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-600/30 flex items-center space-x-2">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            <span>Confirmer & Appliquer</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto max-h-96">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0">
+                            <tr>
+                                <th class="p-3">Fichier Actuel</th>
+                                <th class="p-3">Dossier Cible</th>
+                                <th class="p-3">Nouveau Nom Intelligent</th>
+                            </tr>
+                        </thead>
+                        <tbody id="plan-table-body" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: Duplicates -->
+        <section id="tab-duplicates" class="hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-base flex items-center space-x-2">
+                            <i data-lucide="copy" class="w-5 h-5 text-amber-400"></i>
+                            <span>Gestionnaire de Doublons Détectés</span>
+                        </h3>
+                        <p class="text-xs text-slate-400">Compare le contenu exact (hachage SHA-256) pour supprimer les doublons sans risque.</p>
+                    </div>
+                    <button onclick="cleanDuplicates()" id="btn-clean-dups" class="hidden px-5 py-2 bg-red-600 hover:bg-red-500 font-semibold rounded-xl text-sm text-white shadow-lg shadow-red-600/20 flex items-center space-x-2">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Nettoyer les doublons & Libérer l'espace</span>
+                    </button>
+                </div>
+                <div id="duplicates-list" class="space-y-3">
+                    <div class="text-xs text-slate-500">Cliquez sur Analyser pour charger les doublons.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: History & Undo -->
+        <section id="tab-history" class="hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-base flex items-center space-x-2">
+                        <i data-lucide="history" class="w-5 h-5 text-indigo-400"></i>
+                        <span>Historique des Déplacements & Restauration</span>
+                    </h3>
+                    <button onclick="loadHistory()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs rounded-lg text-slate-300">Rafraîchir</button>
+                </div>
+                <div id="history-container" class="space-y-3">
+                    <div class="text-xs text-slate-500">Chargement de l'historique...</div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform transition-all duration-300 translate-y-20 opacity-0 bg-slate-900 border border-indigo-500/50 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-sm">
+        <i data-lucide="info" id="toast-icon" class="w-5 h-5 text-indigo-400"></i>
+        <span id="toast-msg">Message</span>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        function showToast(msg, isSuccess = true) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        function setFolder(path) {
+            document.getElementById('target-folder').value = path;
+            scanCurrentFolder();
+        }
+
+        function switchTab(tabName) {
+            ['organize', 'duplicates', 'history'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                document.getElementById(`tab-btn-${t}`).classList.remove('bg-indigo-600', 'text-white');
+                document.getElementById(`tab-btn-${t}`).classList.add('text-slate-400');
+            });
+
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-btn-${tabName}`).classList.add('bg-indigo-600', 'text-white');
+            document.getElementById(`tab-btn-${tabName}`).classList.remove('text-slate-400');
+
+            if (tabName === 'history') loadHistory();
+            if (tabName === 'duplicates') loadDuplicates();
+        }
+
+        async function scanCurrentFolder() {
+            const folder = document.getElementById('target-folder').value.trim();
+            try {
+                const res = await fetch(`/api/scan?path=${encodeURIComponent(folder)}`);
+                const data = await res.json();
+
+                if (res.ok) {
+                    document.getElementById('stat-total-files').innerText = data.stats.total_files;
+                    document.getElementById('stat-total-size').innerText = data.stats.total_size_formatted;
+                    document.getElementById('stat-wasted-size').innerText = `${data.wasted_formatted} (${data.duplicates_count} grp)`;
+
+                    // Render categories
+                    const catContainer = document.getElementById('categories-container');
+                    catContainer.innerHTML = '';
+                    for (const [catName, catData] of Object.entries(data.stats.categories)) {
+                        const div = document.createElement('div');
+                        div.className = "p-3.5 bg-slate-950/80 rounded-xl border border-slate-800 hover:border-slate-700 transition flex flex-col items-center justify-center";
+                        div.innerHTML = `
+                            <span class="text-xs font-semibold text-slate-400">${catName}</span>
+                            <span class="text-lg font-bold text-white my-0.5">${catData.count}</span>
+                            <span class="text-[10px] text-indigo-400">${catData.size_formatted}</span>
+                        `;
+                        catContainer.appendChild(div);
+                    }
+                    showToast("Scan terminé avec succès !");
+                } else {
+                    showToast(data.error || "Erreur lors du scan", false);
+                }
+            } catch (err) {
+                showToast("Impossible de contacter le serveur", false);
+            }
+        }
+
+        let currentPlan = [];
+        async function previewOrganization() {
+            const folder = document.getElementById('target-folder').value.trim();
+            try {
+                const res = await fetch('/api/organize/plan', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({path: folder, smart_rename: true, recursive: false})
+                });
+                const data = await res.json();
+                currentPlan = data.plan;
+
+                const panel = document.getElementById('preview-panel');
+                const tbody = document.getElementById('plan-table-body');
+                document.getElementById('plan-count').innerText = currentPlan.length;
+
+                tbody.innerHTML = '';
+                if (currentPlan.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-500">Tous les fichiers sont déjà parfaitement classés !</td></tr>`;
+                } else {
+                    currentPlan.forEach(item => {
+                        const tr = document.createElement('tr');
+                        tr.className = "hover:bg-slate-800/40 transition";
+                        tr.innerHTML = `
+                            <td class="p-3 font-mono text-slate-300">${item.source_name}</td>
+                            <td class="p-3 text-indigo-400 font-medium">${item.subfolder}</td>
+                            <td class="p-3 font-mono text-emerald-400 font-semibold">${item.destination_name}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+                panel.classList.remove('hidden');
+            } catch (err) {
+                showToast("Erreur lors de la prévisualisation", false);
+            }
+        }
+
+        function hidePreview() {
+            document.getElementById('preview-panel').classList.add('hidden');
+        }
+
+        async function applyOrganization() {
+            const folder = document.getElementById('target-folder').value.trim();
+            try {
+                const res = await fetch('/api/organize/execute', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({path: folder, smart_rename: true, recursive: false})
+                });
+                const result = await res.json();
+                showToast(`🎉 Succès : ${result.successful}/${result.total} fichiers organisés !`);
+                hidePreview();
+                scanCurrentFolder();
+            } catch (err) {
+                showToast("Erreur lors de l'exécution", false);
+            }
+        }
+
+        async function loadDuplicates() {
+            const folder = document.getElementById('target-folder').value.trim();
+            const list = document.getElementById('duplicates-list');
+            const cleanBtn = document.getElementById('btn-clean-dups');
+            try {
+                const res = await fetch(`/api/duplicates?path=${encodeURIComponent(folder)}`);
+                const data = await res.json();
+                list.innerHTML = '';
+
+                if (data.duplicates.length === 0) {
+                    list.innerHTML = `<div class="text-sm text-emerald-400 font-medium">✨ Aucun doublon trouvé ! Stockage 100% propre.</div>`;
+                    cleanBtn.classList.add('hidden');
+                    return;
+                }
+
+                cleanBtn.classList.remove('hidden');
+                data.duplicates.forEach((grp, idx) => {
+                    const div = document.createElement('div');
+                    div.className = "p-4 bg-slate-950/80 rounded-xl border border-slate-800 space-y-2";
+                    div.innerHTML = `
+                        <div class="flex items-center justify-between text-xs font-semibold text-amber-400">
+                            <span>Groupe #${idx + 1} (${grp.files.length} copies)</span>
+                            <span>Taille unitaire : ${grp.size_formatted}</span>
+                        </div>
+                        <ul class="text-xs font-mono text-slate-400 space-y-1">
+                            ${grp.files.map((f, i) => `<li class="${i === 0 ? 'text-emerald-400 font-bold' : 'text-slate-400'}">• ${f} ${i === 0 ? '(Original conservé)' : '(Doublon supprimable)'}</li>`).join('')}
+                        </ul>
+                    `;
+                    list.appendChild(div);
+                });
+            } catch (err) {
+                list.innerHTML = `<div class="text-sm text-red-400">Erreur lors de la récupération des doublons.</div>`;
+            }
+        }
+
+        async function cleanDuplicates() {
+            if (!confirm("Voulez-vous supprimer les doublons et conserver les originaux ?")) return;
+            const folder = document.getElementById('target-folder').value.trim();
+            try {
+                const res = await fetch('/api/duplicates/clean', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({path: folder, recursive: true})
+                });
+                const data = await res.json();
+                showToast(`✨ ${data.deleted_count} doublons supprimés ! (${data.freed_formatted} libérés)`);
+                loadDuplicates();
+                scanCurrentFolder();
+            } catch (err) {
+                showToast("Erreur lors de la suppression", false);
+            }
+        }
+
+        async function loadHistory() {
+            const container = document.getElementById('history-container');
+            try {
+                const res = await fetch('/api/history');
+                const data = await res.json();
+                container.innerHTML = '';
+
+                if (data.sessions.length === 0) {
+                    container.innerHTML = `<div class="text-sm text-slate-500">Aucune session d'organisation enregistrée.</div>`;
+                    return;
+                }
+
+                data.sessions.forEach(sess => {
+                    const div = document.createElement('div');
+                    div.className = "p-4 bg-slate-950/80 rounded-xl border border-slate-800 flex items-center justify-between";
+                    div.innerHTML = `
+                        <div>
+                            <div class="text-sm font-bold text-white flex items-center space-x-2">
+                                <span>Session ${sess.session_id}</span>
+                                <span class="text-xs px-2 py-0.5 rounded font-mono ${sess.status === 'APPLIED' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-800 text-slate-400'}">${sess.status}</span>
+                            </div>
+                            <div class="text-xs text-slate-400 mt-1">${sess.timestamp.replace('T', ' ').slice(0, 19)} — ${sess.count} fichiers concernés</div>
+                        </div>
+                        ${sess.status === 'APPLIED' ? `
+                            <button onclick="undoSession('${sess.session_id}')" class="px-4 py-2 bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 font-medium text-xs rounded-xl flex items-center space-x-1.5 transition">
+                                <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                                <span>Annuler (Undo)</span>
+                            </button>
+                        ` : '<span class="text-xs text-slate-500 italic">Déjà annulée</span>'}
+                    `;
+                    container.appendChild(div);
+                });
+                lucide.createIcons();
+            } catch (err) {
+                container.innerHTML = `<div class="text-sm text-red-400">Erreur de chargement d'historique.</div>`;
+            }
+        }
+
+        async function undoSession(sessionId) {
+            try {
+                const res = await fetch('/api/undo', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({session_id: sessionId})
+                });
+                const data = await res.json();
+                showToast(`⏪ Restauration terminée : ${data.success_count}/${data.total} fichiers remis à leur place.`);
+                loadHistory();
+                scanCurrentFolder();
+            } catch (err) {
+                showToast("Erreur lors de l'annulation", false);
+            }
+        }
+
+        // Auto scan on load
+        scanCurrentFolder();
+    </script>
+</body>
+</html>
